@@ -19,6 +19,20 @@ def action(key):
 try:
     send("config")
     assert read("set_page")["page"]["icon"] == "phone"
+    action("options")
+    assert read("set_page")["page"]["sections"][1]["rows"][1]["checked"]
+    action("full")
+    read("set_page")
+    action("test")
+    toast = read("notify")
+    assert "123456" not in toast["text"] and "••••••" in toast["text"]
+    read("set_page")
+    ok(toast)
+    read("set_page")
+    action("app")
+    read("set_page")
+    action("inbox")
+    read("set_page")
     action("scan")
     req = read("ble_scan")
     assert req["on"] and not req["active"]
@@ -27,7 +41,7 @@ try:
     send("ble", address="01:02:03:04:05:06", addressType="random", rssi=-51,
          services=["0000180d-0000-1000-8000-00805f9b34fb"])
     assert not read("ble_scan")["on"]
-    assert len(read("set_page")["page"]["sections"][0]["rows"]) == 2
+    assert len(read("set_page")["page"]["sections"][1]["rows"]) == 2
     action("pick.0")
     req = read("gatt_connect")
     read("set_page")
@@ -46,7 +60,7 @@ try:
     assert req["data"] == "000102030400"
     ok(req)
     send("gatt_value", conn=9, handle=2, data="0001020304000300616263")
-    assert read("notify")["text"] == "abc"
+    assert read("notify")["title"] == "abc"
     read("set_page")
     send("radio_yield", on=True)
     read("set_page")

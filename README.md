@@ -1,16 +1,16 @@
 # 🐾 NekoLink
 
-## NekoDrop 插件 · v0.1.0 实验版
+## NekoDrop 插件 · v0.2.0 实验版
 
 通过蓝牙把 iPhone 的新通知显示在 Windows 上。插件用 Rust 编写，在 NekoDrop 左侧栏运行，不需要 Python、Telegram 或邮箱。
 
-**[首次连接教程：LightBlue 设置、配对与通知授权](CONNECT.md)** · [下载插件](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.1.0) · [安装 LightBlue](https://apps.apple.com/app/id557428110)
+**[首次连接教程：LightBlue 设置、配对与通知授权](CONNECT.md)** · [下载插件](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.2.0) · [安装 LightBlue](https://apps.apple.com/app/id557428110)
 
 Windows x64 · NekoDrop 3.5.8+。在商店「工具」中安装并启用 **NekoLink · iPhone 通知**。在 iPhone 上开启 LightBlue 的 **Heart Rate** 虚拟外设广播，再从电脑侧栏点击「扫描 8 秒」并连接自己的手机。
 
-默认只请求应用 ID。开启预览后，正文可能进入 Windows 通知历史；清空侧栏不会清除系统记录。
+**先试一条通知**：打开侧栏的「设置 → 测试弹窗」，无需连接手机即可预览。可选「仅应用 / 含标题 / 含正文」，默认只请求应用 ID，常见应用会显示中文名，侧栏显示电脑本地接收时间。默认遮挡疑似验证码，但不能保证识别所有格式。开启预览后，正文可能进入 Windows 通知历史；清空侧栏不会清除系统记录。
 
-本插件与下方 Python 独立版分开运行，不依赖后者，不联网、不转发。仅在内存保留最近 20 条，断开即清空。设置和设备选择不跨进程保存。短时间内多条消息最多每 3.1 秒弹一次，其余可在侧栏查看。
+本插件与下方 Python 独立版分开运行，不依赖后者，不联网、不转发。仅在内存保留最近 20 条，断开即清空。预览级别、数字遮挡、静音和应用过滤保存在插件数据目录，设备选择不保存。短时间内多条消息最多每 3.1 秒弹一次，其余可在侧栏查看。
 
 **蓝牙共存**：只手动被动扫描，不广播。连接中断后按 10 / 30 / 90 秒退避，最多尝试三次，不自动扫描。收到 radio_yield 时取消扫描，暂停新请求及重连，保留已有 GATT 连接；期间可能漏通知。LightBlue 退到后台、地址变化或锁屏可能导致掉线。尚未真机验证 AirDrop 发现与连接稳定性；若有影响，请点「断开 / 停止」或停用插件。
 
