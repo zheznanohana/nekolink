@@ -53,6 +53,7 @@ try:
     for h in [2, 1]:
         req = read("gatt_subscribe")
         assert req["handle"] == h
+        assert "订阅" in read("set_page")["page"]["sections"][1]["rows"][0]["title"]
         ok(req)
     read("set_page")
     send("gatt_value", conn=9, handle=1, data="0000010101020304")

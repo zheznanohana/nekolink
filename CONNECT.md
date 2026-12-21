@@ -4,13 +4,15 @@
 > **需要 NekoDrop 3.5.9 或更高版本**。安装或升级 通知互联 后，请在商店中找到该插件，开启「读取 iPhone 通知（ANCS）」并确认。仅开启蓝牙权限不会启动扫描。
 > iPhone 端仍需配对并允许共享系统通知。实验版尚未完成真机验证。
 
-适用于 **通知互联 0.3.1 实验版**、Windows x64 和 NekoDrop 3.5.9 或更高版本。电脑需要支持低功耗蓝牙（BLE）。不需要安装 Python，也不用配置 Telegram 或邮箱。
+适用于 **通知互联 0.3.2 实验版**、Windows x64 和 NekoDrop 3.5.9 或更高版本。电脑需要支持低功耗蓝牙（BLE）。不需要安装 Python，也不用配置 Telegram 或邮箱。
 
 ## 1. 在 Windows 上安装插件
 
-1. 在 NekoDrop 的「商店 → 工具」中安装或更新 **通知互联**。如列表尚未刷新，可从 [GitHub Release](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.3.1) 下载 .nekoplugin，选择「从文件安装」，无需解压。
+1. 在 NekoDrop 的「商店 → 工具」中安装或更新 **通知互联**。如列表尚未刷新，可从 [GitHub Release](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.3.2) 下载 .nekoplugin，选择「从文件安装」，无需解压。
 2. 启用插件，允许蓝牙、侧栏和通知权限。单独开启「读取 iPhone 通知（ANCS）」，核对插件名称与版本后确认。
-3. 打开侧栏中的 通知互联。若仍显示「需要蓝牙和 iPhone 通知授权」，检查上述两项开关和插件版本。旧版 0.2.1 不支持独立 ANCS 授权，请升级到 0.3.1。
+3. 打开侧栏中的 通知互联。若仍显示「需要蓝牙和 iPhone 通知授权」，检查上述两项开关和插件版本。旧版 0.2.1 不支持独立 ANCS 授权，请升级到 0.3.2。
+
+已配对的电脑不一定再次弹出配对确认。若本机已经导入配对地址，可直接点「已配对的 iPhone → 直接连接」。它只使用 Windows 保存的该设备地址，不会自动接受配对、改变系统权限或连接另一台手机。若显示蓝牙未连通，说明还没到请求通知授权的阶段；请开启下方广播后重试。
 
 ## 2. 在 iPhone 上开启广播
 

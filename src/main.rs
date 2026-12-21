@@ -42,6 +42,8 @@ struct App {
     busy: bool,
     scan: Option<Instant>,
     devices: Vec<Value>,
+    paired: Option<Value>,
+    auto_address: bool,
     target: Option<Value>,
     conn: Option<i64>,
     handles: [i64; 3],
@@ -117,16 +119,74 @@ impl App {
         self.target = None;
         self.state("连接失败 · 请检查配对与共享系统通知权限后重试")
     }
+    fn connect_error(&mut self, op: &str, error: &str) {
+        // Retry only the same selected peripheral, using the platform's
+        // address resolver. Never substitute a nearby phone or retry denial.
+        if op == "connect"
+            && !self.auto_address
+            && !self.busy
+            && self.authorized
+            && self.target.is_some()
+            && self.conn.is_none()
+            && matches!(
+                error,
+                "the device was not found"
+                    | "the device does not answer"
+                    | "the device disconnected"
+            )
+        {
+            self.auto_address = true;
+            self.connect();
+            return;
+        }
+        let message = match error {
+            "permission denied: ancs" | "permission denied" => {
+                "插件授权不足 · 请在商店确认本版本蓝牙和 ANCS 权限"
+            }
+            "Windows refused access" => "Windows 拒绝访问 · 请检查蓝牙设备访问权限",
+            "GATT error 5" | "GATT error 8" | "GATT error 15" => {
+                "通知访问被拒绝 · 检查配对与 iPhone 的共享系统通知"
+            }
+            "the device was not found"
+            | "the device does not answer"
+            | "the device disconnected" => "蓝牙未连通 · 请让 LightBlue 保持前台广播，重新扫描",
+            "timed out" if op == "connect" => "蓝牙连接超时 · 尚未订阅通知，请检查广播后重试",
+            _ if op == "data" => "无法订阅通知内容 · 检查 iPhone 的共享系统通知",
+            _ if op == "source" => "无法订阅通知事件 · 检查 iPhone 的共享系统通知",
+            _ => "ANCS 连接失败 · 请确认 iPhone 已在 Windows 蓝牙设置中配对",
+        };
+        if matches!(
+            error,
+            "permission denied: ancs"
+                | "permission denied"
+                | "Windows refused access"
+                | "GATT error 5"
+                | "GATT error 8"
+                | "GATT error 15"
+        ) {
+            self.attempt = 0;
+        }
+        self.fail();
+        if self.retry.is_none() {
+            self.state(message);
+        }
+    }
     fn connect(&mut self) {
-        if !self.authorized { return; }
+        if !self.authorized {
+            return;
+        }
         let Some(d) = self.target.clone() else { return };
         self.retry = None;
-        self.state("正在连接 · 请确认 iPhone 配对提示");
-        self.request(
-            "connect",
-            "gatt_connect",
-            json!({"address":d["address"],"addressType":d["addressType"],"service":SERVICE}),
-        );
+        let mut args = json!({"address":d["address"],"service":SERVICE});
+        if !self.auto_address {
+            args["addressType"] = d["addressType"].clone();
+        }
+        self.state(if self.auto_address {
+            "正在通过 Windows 重新识别蓝牙地址…"
+        } else {
+            "正在连接蓝牙并查找 ANCS…"
+        });
+        self.request("connect", "gatt_connect", args);
     }
     fn reply(&mut self, m: &Value) {
         if self.test_seq.is_some() && m["seq"].as_u64() == self.test_seq {
@@ -147,12 +207,16 @@ impl App {
             }
             return;
         }
-        let Some((n, op, _)) = self.pending else {
-            return;
-        };
-        if m["seq"] != n {
+        if self.pending.is_none_or(|(n, _, _)| m["seq"] != n) {
+            // A cancelled or timed-out connect may still return a live handle.
+            if let Some(conn) = m["conn"].as_i64() {
+                if Some(conn) != self.conn && m["services"].is_array() {
+                    self.rpc("gatt_close", json!({"conn":conn}));
+                }
+            }
             return;
         }
+        let (_, op, _) = self.pending.unwrap();
         self.pending = None;
         if op == "scan" {
             if m["ok"] != true {
@@ -174,7 +238,7 @@ impl App {
             return;
         }
         if m["ok"] != true || self.conn.is_none() {
-            self.fail();
+            self.connect_error(op, m["error"].as_str().unwrap_or(""));
             return;
         }
         match op {
@@ -194,21 +258,27 @@ impl App {
                 }
                 if handles.contains(&0) {
                     self.fail();
-                    self.state("未发现完整 ANCS 服务 · 确认选择的是自己的 iPhone，并检查共享系统通知");
+                    self.state(
+                        "未发现完整 ANCS 服务 · 确认选择的是自己的 iPhone，并检查共享系统通知",
+                    );
                     return;
                 }
                 self.handles = handles;
+                self.state("蓝牙已连接 · 正在订阅通知内容…");
                 self.request(
                     "data",
                     "gatt_subscribe",
                     json!({"conn":self.conn,"handle":handles[1]}),
                 );
             }
-            "data" => self.request(
-                "source",
-                "gatt_subscribe",
-                json!({"conn":self.conn,"handle":self.handles[0]}),
-            ),
+            "data" => {
+                self.state("正在订阅通知事件 · 如有系统提示，请允许共享通知");
+                self.request(
+                    "source",
+                    "gatt_subscribe",
+                    json!({"conn":self.conn,"handle":self.handles[0]}),
+                );
+            }
             "source" => {
                 self.ready = true;
                 self.state("已连接 · 正在接收新通知")
@@ -227,13 +297,15 @@ impl App {
         self.dirty = true;
         match id {
             "stop" => {
+                self.pending = None;
                 self.target = None;
                 self.disconnect();
                 self.devices.clear();
                 self.state("已停止")
             }
             "scan"
-                if self.authorized && !self.busy
+                if self.authorized
+                    && !self.busy
                     && self.target.is_none()
                     && self.pending.is_none()
                     && self.scan.is_none() =>
@@ -282,20 +354,24 @@ impl App {
                 self.clear_data()
             }
             _ => {
-                if !self.busy
+                if self.authorized
+                    && !self.busy
                     && self.target.is_none()
                     && self.pending.is_none()
                     && self.scan.is_none()
                 {
-                    if let Some(i) = id
-                        .strip_prefix("pick.")
-                        .and_then(|s| s.parse::<usize>().ok())
-                    {
-                        if let Some(d) = self.devices.get(i) {
-                            self.target = Some(d.clone());
-                            self.attempt = 0;
-                            self.connect()
-                        }
+                    let selected = if id == "paired" {
+                        self.paired.clone()
+                    } else {
+                        id.strip_prefix("pick.")
+                            .and_then(|s| s.parse::<usize>().ok())
+                            .and_then(|i| self.devices.get(i).cloned())
+                    };
+                    if let Some(d) = selected {
+                        self.target = Some(d);
+                        self.auto_address = false;
+                        self.attempt = 0;
+                        self.connect()
                     }
                 }
             }
@@ -366,16 +442,20 @@ impl App {
     fn event(&mut self, m: &Value) {
         match m["do"].as_str().unwrap_or("") {
             "config" => {
+                let was_authorized = self.authorized;
                 self.authorized = m["ancsGranted"] == true;
                 if self.authorized {
-                    self.state("未连接")
+                    if !was_authorized {
+                        self.state("未连接")
+                    }
                 } else {
+                    self.pending = None;
                     self.target = None;
                     self.disconnect();
                     self.devices.clear();
                     self.state("需要蓝牙和 iPhone 通知授权")
                 }
-            },
+            }
             "ui_action" => self.action(m),
             "reply" => self.reply(m),
             "radio_yield" => {
@@ -440,8 +520,10 @@ impl App {
                 "仅连接你自己的 iPhone"
             })
         }
-        if self.pending.is_some_and(|p| now >= p.2) {
-            self.fail()
+        if let Some((_, op, deadline)) = self.pending {
+            if now >= deadline {
+                self.connect_error(op, "timed out");
+            }
         }
         if !self.busy && self.retry.is_some_and(|t| now >= t) {
             self.connect()
@@ -561,6 +643,25 @@ fn redact(s: &str) -> String {
 }
 impl App {
     fn load(&mut self, dir: PathBuf) {
+        // Optional local hint from a user-selected Windows pairing. This is
+        // never permission to connect; both the host grant and UI action apply.
+        self.paired = fs::read_to_string(dir.join("paired-iphone.json"))
+            .ok()
+            .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+            .and_then(|d| {
+                let addr = d["address"].as_str()?;
+                let ty = d["addressType"].as_str()?;
+                if addr.len() != 12
+                    || !addr.bytes().all(|v| v.is_ascii_hexdigit())
+                    || addr == "000000000000"
+                    || !matches!(ty, "public" | "random")
+                {
+                    return None;
+                }
+                Some(
+                    json!({"address":addr,"addressType":ty,"name":"已配对的 iPhone","paired":true}),
+                )
+            });
         let path = dir.join("preferences.json");
         if let Ok(v) = fs::read(&path).and_then(|b| Ok(serde_json::from_slice::<Value>(&b)?)) {
             self.mode = v["mode"].as_u64().filter(|n| *n <= 2).unwrap_or(0) as u8;
@@ -627,6 +728,8 @@ impl App {
                 "在 NekoDrop 3.5.9+ 的商店中找到已安装的 NekoLink，开启蓝牙和「读取 iPhone 通知（ANCS）」并确认。".to_owned()
             } else if self.busy {
                 "AirDrop 优先，已暂停新请求。".to_owned()
+            } else if self.target.as_ref().is_some_and(|d| d["paired"] == true) {
+                "已配对的 iPhone · 不必等待再次配对".to_owned()
             } else if let Some(d) = &self.target {
                 format!(
                     "{}  ·  {}",
@@ -637,7 +740,11 @@ impl App {
                 "在 LightBlue 开启 Heart Rate 广播，配对后允许共享系统通知。".into()
             };
             let mut rows = vec![json!({"title":self.status,"hint":hint,"buttons":[button]})];
-            if !busy {
+            if !busy && self.authorized {
+                if self.paired.is_some() {
+                    rows.push(json!({"title":"已配对的 iPhone","hint":"使用这台电脑保存的蓝牙地址，不重新配对。",
+                        "buttons":[{"id":"paired","label":"直接连接","disabled":self.busy}]}));
+                }
                 for (i, d) in self.devices.iter().enumerate() {
                     rows.push(json!({"title":d["name"],"hint":format!("{}  ·  {} dBm",d["address"].as_str().unwrap_or(""),d["rssi"]),
  "buttons":[{"id":format!("pick.{i}"),"label":"连接","disabled":self.busy}]}))
@@ -680,8 +787,8 @@ mod tests {
     }
     #[test]
     fn no_ble_before_consent() {
-        let mut a=App::default();
-        let scan=json!({"do":"ui_action","source":"page","route":"home","id":"scan"});
+        let mut a = App::default();
+        let scan = json!({"do":"ui_action","source":"page","route":"home","id":"scan"});
         a.event(&json!({"do":"config"}));
         a.event(&scan);
         assert!(a.scan.is_none() && a.pending.is_none());
@@ -752,9 +859,34 @@ mod tests {
         a.event(&json!({"do":"radio_yield","on":false}));
         a.tick();
         assert_eq!(a.pending.unwrap().1, "connect");
+        let seq = a.pending.unwrap().0;
         a.action(&json!({"source":"page","route":"home","id":"stop"}));
-        a.reply(&json!({"seq":a.pending.unwrap().0,"ok":true,"conn":4}));
+        assert!(a.pending.is_none());
+        a.reply(&json!({"seq":seq,"ok":true,"conn":4,"services":[]}));
         assert!(a.conn.is_none() && a.target.is_none());
+    }
+    #[test]
+    fn paired_retries_same_device_once_but_never_denial() {
+        let mut a = App {
+            paired: Some(json!({"address":"001122334455","addressType":"random"})),
+            ..Default::default()
+        };
+        let pick = json!({"source":"page","route":"home","id":"paired"});
+        a.action(&pick);
+        assert!(a.pending.is_none());
+        a.event(&json!({"do":"config","ancsGranted":true}));
+        a.action(&pick);
+        let seq = a.pending.unwrap().0;
+        a.reply(&json!({"seq":seq,"ok":false,"error":"the device does not answer"}));
+        assert!(a.auto_address);
+        assert_eq!(a.target.as_ref().unwrap()["address"], "001122334455");
+        a.reply(
+            &json!({"seq":a.pending.unwrap().0,"ok":false,"error":"the device does not answer"}),
+        );
+        assert!(a.target.is_none() && a.pending.is_none() && a.status.contains("未连通"));
+        a.action(&pick);
+        a.reply(&json!({"seq":a.pending.unwrap().0,"ok":false,"error":"Windows refused access"}));
+        assert!(a.pending.is_none() && a.status.contains("拒绝"));
     }
     #[test]
     fn failed_write_unblocks_queue() {

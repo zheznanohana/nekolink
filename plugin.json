@@ -3,7 +3,7 @@
   "kind": "integration",
   "category": "tool",
   "id": "com.studiozhe.nekolink",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "publisher": "zheznanohana",
   "minNekodrop": "3.5.9",
   "name": {
