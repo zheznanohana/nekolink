@@ -1,15 +1,16 @@
 # 把 iPhone 通知同步到 Windows
 
 > [!IMPORTANT]
-> **0.3.0 联调版，暂未上架。** 需要 NekoDrop 3.5.9 或更新版本。在「商店 → 从文件安装」选择 Actions 构建产物中的 .nekoplugin，启用插件后单独打开「读取 iPhone 通知（ANCS）」并确认，同时保留蓝牙权限。升级插件需重新确认。旧版 0.2.1 无法通过本授权。
-> 未确认时不会发起扫描或连接。仍需 iPhone 端配对及共享通知授权；尚未完成真机验证。
+> **需要 NekoDrop 3.5.9 或更高版本**。安装或升级 NekoLink 后，请在商店中找到该插件，开启「读取 iPhone 通知（ANCS）」并确认。仅开启蓝牙权限不会启动扫描。
+> iPhone 端仍需配对并允许共享系统通知。实验版尚未完成真机验证。
 
-适用于 **NekoLink 0.3.0 联调版**、Windows x64 和 NekoDrop 3.5.9 或更高版本。电脑需要支持低功耗蓝牙（BLE）。不需要安装 Python，也不用配置 Telegram 或邮箱。
+适用于 **NekoLink 0.3.0 实验版**、Windows x64 和 NekoDrop 3.5.9 或更高版本。电脑需要支持低功耗蓝牙（BLE）。不需要安装 Python，也不用配置 Telegram 或邮箱。
 
 ## 1. 在 Windows 上安装插件
 
-在 NekoDrop 的商店中从文件安装 **NekoLink · iPhone 通知**。启用并授予蓝牙、ANCS、侧栏和通知权限。左侧栏会出现 NekoLink 入口。
-
+1. 在 NekoDrop 的「商店 → 工具」中安装或更新 **NekoLink · iPhone 通知**。如列表尚未刷新，可从 [GitHub Release](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.3.0) 下载 .nekoplugin，选择「从文件安装」，无需解压。
+2. 启用插件，允许蓝牙、侧栏和通知权限。单独开启「读取 iPhone 通知（ANCS）」，核对插件名称与版本后确认。
+3. 打开侧栏中的 NekoLink。若仍显示「需要蓝牙和 iPhone 通知授权」，检查上述两项开关和插件版本。旧版 0.2.1 不支持独立 ANCS 授权，请升级到 0.3.0。
 
 ## 2. 在 iPhone 上开启广播
 
