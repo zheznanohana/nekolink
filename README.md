@@ -2,12 +2,13 @@
 
 ## NekoDrop 插件 · v0.1.0 实验版
 
-[下载插件](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.1.0) · Windows x64 · NekoDrop 3.5.8+
+通过蓝牙把 iPhone 的新通知显示在 Windows 上。插件用 Rust 编写，在 NekoDrop 左侧栏运行，不需要 Python、Telegram 或邮箱。
 
-1. 在商店安装 NekoLink，或从文件安装 .nekoplugin。启用蓝牙、侧栏和通知权限。
-2. 在 iPhone 的 LightBlue 里创建并开启 Heart Rate 虚拟外设，保持广播。确认 Windows 蓝牙已开启。
-3. 打开 NekoDrop 左侧的 **NekoLink · iPhone 通知**，点击「扫描 8 秒」。等扫描结束，核对设备后再连接。仅配对自己的手机，按提示允许共享系统通知。找不到 ANCS 时，先在系统蓝牙设置完成配对、检查共享权限，再重新连接。
-4. 用一条不敏感的新通知测试。默认仅请求应用 ID，不请求标题或正文。可在侧栏开启预览、关闭弹窗、按应用 ID 过滤。开启预览后，正文可能进入 Windows 通知历史；清空侧栏不会清除系统记录。
+**[首次连接教程：LightBlue 设置、配对与通知授权](CONNECT.md)** · [下载插件](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.1.0) · [安装 LightBlue](https://apps.apple.com/app/id557428110)
+
+Windows x64 · NekoDrop 3.5.8+。在商店「工具」中安装并启用 **NekoLink · iPhone 通知**。在 iPhone 上开启 LightBlue 的 **Heart Rate** 虚拟外设广播，再从电脑侧栏点击「扫描 8 秒」并连接自己的手机。
+
+默认只请求应用 ID。开启预览后，正文可能进入 Windows 通知历史；清空侧栏不会清除系统记录。
 
 本插件与下方 Python 独立版分开运行，不依赖后者，不联网、不转发。仅在内存保留最近 20 条，断开即清空。设置和设备选择不跨进程保存。短时间内多条消息最多每 3.1 秒弹一次，其余可在侧栏查看。
 
