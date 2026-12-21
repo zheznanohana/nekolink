@@ -243,7 +243,7 @@ impl App {
             "clear" => self.clear_data(),
             "inbox" => self.settings = false,
             "options" => self.settings = true,
-            "test" => {
+            "test" if self.settings => {
                 if self
                     .toast
                     .is_some_and(|t| t.elapsed() < Duration::from_millis(3100))
@@ -635,8 +635,7 @@ impl App {
                 .map(|(t, b)| json!({"title":t,"hint":b}))
                 .collect();
             if recent.is_empty() {
-                recent.push(json!({"title":if self.ready{"等待新通知"}else{"暂无通知"},"hint":"无需连接手机，即可测试 Windows 弹窗。","buttons":[{"id":"test","label":"测试弹窗"}]}));
-                doc["message"] = json!(self.feedback)
+                recent.push(json!({"title":if self.ready{"等待新通知"}else{"暂无通知"},"hint":if self.ready{"只显示连接后收到的消息。"}else{"连接 iPhone 后，新消息会显示在这里。"}}));
             } else {
                 doc["footer"] = json!({"id":"clear","label":"清空记录"});
             }
@@ -819,9 +818,10 @@ mod preview_tests {
                     }
                 }
             }
-            for id in ["inbox", "options", "test"] {
+            for id in ["inbox", "options"] {
                 assert!(ids.contains(id))
             }
+            assert_eq!(ids.contains("test"), settings);
             assert_eq!(ids.contains("mask"), settings);
             assert_eq!(ids.contains("scan"), !settings);
         }

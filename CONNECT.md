@@ -1,12 +1,12 @@
 # 把 iPhone 通知同步到 Windows
 
-适用于 **NekoLink 0.2.0 实验版**、Windows x64 和 NekoDrop 3.5.8 或更高版本。电脑需要支持低功耗蓝牙（BLE）。不需要安装 Python，也不用配置 Telegram 或邮箱。
+适用于 **NekoLink 0.2.1 实验版**、Windows x64 和 NekoDrop 3.5.8 或更高版本。电脑需要支持低功耗蓝牙（BLE）。不需要安装 Python，也不用配置 Telegram 或邮箱。
 
 ## 1. 在 Windows 上安装插件
 
 打开 NekoDrop 的插件商店，在「全部」或「工具」里找到 **NekoLink · iPhone 通知**。安装并启用，授予蓝牙、侧栏和通知权限。左侧栏会出现 NekoLink 入口。
 
-商店暂时找不到？从 [GitHub Release](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.2.0) 下载以 **.nekoplugin** 结尾的文件，不要解压。在商店选「从文件安装」，选择刚下载的文件。
+商店暂时找不到？从 [GitHub Release](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.2.1) 下载以 **.nekoplugin** 结尾的文件，不要解压。在商店选「从文件安装」，选择刚下载的文件。
 
 ## 2. 在 iPhone 上开启广播
 

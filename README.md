@@ -1,10 +1,10 @@
 # 🐾 NekoLink
 
-## NekoDrop 插件 · v0.2.0 实验版
+## NekoDrop 插件 · v0.2.1 实验版
 
 通过蓝牙把 iPhone 的新通知显示在 Windows 上。插件用 Rust 编写，在 NekoDrop 左侧栏运行，不需要 Python、Telegram 或邮箱。
 
-**[首次连接教程：LightBlue 设置、配对与通知授权](CONNECT.md)** · [下载插件](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.2.0) · [安装 LightBlue](https://apps.apple.com/app/id557428110)
+**[首次连接教程：LightBlue 设置、配对与通知授权](CONNECT.md)** · [下载插件](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.2.1) · [安装 LightBlue](https://apps.apple.com/app/id557428110)
 
 Windows x64 · NekoDrop 3.5.8+。在商店「工具」中安装并启用 **NekoLink · iPhone 通知**。在 iPhone 上开启 LightBlue 的 **Heart Rate** 虚拟外设广播，再从电脑侧栏点击「扫描 8 秒」并连接自己的手机。
 
