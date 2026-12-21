@@ -17,7 +17,7 @@ def ok(req, **kw):
 def action(key):
     send("ui_action", source="page", route="home", id=key)
 try:
-    send("config")
+    send("config", ancsGranted=True)
     assert read("set_page")["page"]["icon"] == "phone"
     action("options")
     assert read("set_page")["page"]["sections"][1]["rows"][1]["checked"]

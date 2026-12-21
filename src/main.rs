@@ -37,6 +37,7 @@ fn attributes(buf: &[u8], uid: &[u8], mode: u8) -> Option<[String; 3]> {
 #[derive(Default)]
 struct App {
     seq: u64,
+    authorized: bool,
     status: &'static str,
     busy: bool,
     scan: Option<Instant>,
@@ -117,6 +118,7 @@ impl App {
         self.state("连接失败 · 请检查配对与共享系统通知权限后重试")
     }
     fn connect(&mut self) {
+        if !self.authorized { return; }
         let Some(d) = self.target.clone() else { return };
         self.retry = None;
         self.state("正在连接 · 请确认 iPhone 配对提示");
@@ -192,6 +194,7 @@ impl App {
                 }
                 if handles.contains(&0) {
                     self.fail();
+                    self.state("未发现完整 ANCS 服务 · 确认选择的是自己的 iPhone，并检查共享系统通知");
                     return;
                 }
                 self.handles = handles;
@@ -230,7 +233,7 @@ impl App {
                 self.state("已停止")
             }
             "scan"
-                if !self.busy
+                if self.authorized && !self.busy
                     && self.target.is_none()
                     && self.pending.is_none()
                     && self.scan.is_none() =>
@@ -362,7 +365,17 @@ impl App {
     }
     fn event(&mut self, m: &Value) {
         match m["do"].as_str().unwrap_or("") {
-            "config" => self.state("未连接"),
+            "config" => {
+                self.authorized = m["ancsGranted"] == true;
+                if self.authorized {
+                    self.state("未连接")
+                } else {
+                    self.target = None;
+                    self.disconnect();
+                    self.devices.clear();
+                    self.state("需要蓝牙和 iPhone 通知授权")
+                }
+            },
             "ui_action" => self.action(m),
             "reply" => self.reply(m),
             "radio_yield" => {
@@ -608,9 +621,11 @@ impl App {
             let button = if busy {
                 json!({"id":"stop","label":if self.ready{"断开"}else{"停止"}})
             } else {
-                json!({"id":"scan","label":"扫描 8 秒","primary":true,"disabled":self.busy})
+                json!({"id":"scan","label":"扫描 8 秒","primary":true,"disabled":self.busy || !self.authorized})
             };
-            let hint = if self.busy {
+            let hint = if !self.authorized {
+                "在 NekoDrop 3.5.9+ 的商店中找到已安装的 NekoLink，开启蓝牙和「读取 iPhone 通知（ANCS）」并确认。".to_owned()
+            } else if self.busy {
                 "AirDrop 优先，已暂停新请求。".to_owned()
             } else if let Some(d) = &self.target {
                 format!(
@@ -651,6 +666,7 @@ mod tests {
     use super::*;
     fn linked() -> App {
         App {
+            authorized: true,
             ready: true,
             conn: Some(3),
             target: Some(json!({"address":"test"})),
@@ -661,6 +677,19 @@ mod tests {
     fn value(app: &mut App, h: i64, data: &str) {
         app.event(&json!({"do":"gatt_value","conn":3,"handle":h,"data":data}));
         app.tick()
+    }
+    #[test]
+    fn no_ble_before_consent() {
+        let mut a=App::default();
+        let scan=json!({"do":"ui_action","source":"page","route":"home","id":"scan"});
+        a.event(&json!({"do":"config"}));
+        a.event(&scan);
+        assert!(a.scan.is_none() && a.pending.is_none());
+        a.event(&json!({"do":"config","ancsGranted":true}));
+        a.event(&scan);
+        assert!(a.scan.is_some());
+        a.event(&json!({"do":"config","ancsGranted":false}));
+        assert!(a.scan.is_none() && a.conn.is_none() && a.target.is_none());
     }
     #[test]
     fn private_by_default() {

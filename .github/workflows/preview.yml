@@ -1,0 +1,26 @@
+name: NekoLink preview
+on:
+  push:
+    branches: [preview/ancs-authorization]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+      - run: cargo build --locked --release
+      - run: python -X utf8 smoke.py target/release/nekolink.exe
+      - name: Package test artifact
+        shell: pwsh
+        run: |
+          Compress-Archive -Path plugin.json,target/release/nekolink.exe -DestinationPath test.zip
+          Rename-Item test.zip com.studiozhe.nekolink-0.3.0.nekoplugin
+          Get-FileHash *.nekoplugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nekolink-ancs-preview
+          path: '*.nekoplugin'
