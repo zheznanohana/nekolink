@@ -1,16 +1,16 @@
-# 🐾 NekoLink
+# 🐾 通知互联
 
 > [!IMPORTANT]
-> **需要 NekoDrop 3.5.9 或更高版本**。安装或升级 NekoLink 后，请在商店中找到该插件，开启「读取 iPhone 通知（ANCS）」并确认。仅开启蓝牙权限不会启动扫描。
+> **需要 NekoDrop 3.5.9 或更高版本**。安装或升级 通知互联 后，请在商店中找到该插件，开启「读取 iPhone 通知（ANCS）」并确认。仅开启蓝牙权限不会启动扫描。
 > iPhone 端仍需配对并允许共享系统通知。实验版尚未完成真机验证。
 
-## NekoDrop 插件 · v0.3.0 实验版
+## NekoDrop 插件 · v0.3.1 实验版
 
 通过蓝牙把 iPhone 的新通知显示在 Windows 上。插件用 Rust 编写，在 NekoDrop 左侧栏运行，不需要 Python、Telegram 或邮箱。
 
-**[首次连接教程：LightBlue 设置、配对与通知授权](CONNECT.md)** · [下载插件](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.3.0) · [安装 LightBlue](https://apps.apple.com/app/id557428110)
+**[首次连接教程：LightBlue 设置、配对与通知授权](CONNECT.md)** · [下载插件](https://github.com/zheznanohana/nekolink/releases/tag/plugin-v0.3.1) · [安装 LightBlue](https://apps.apple.com/app/id557428110)
 
-Windows x64 · NekoDrop 3.5.9+。在「商店 → 工具」安装并启用 **NekoLink · iPhone 通知**。在 iPhone 上开启 LightBlue 的 **Heart Rate** 虚拟外设广播，再从电脑侧栏点击「扫描 8 秒」并连接自己的手机。
+Windows x64 · NekoDrop 3.5.9+。在「商店 → 工具」安装并启用 **通知互联**。在 iPhone 上开启 LightBlue 的 **Heart Rate** 虚拟外设广播，再从电脑侧栏点击「扫描 8 秒」并连接自己的手机。
 
 **先试一条通知**：打开侧栏的「设置 → 测试弹窗」，无需连接手机即可预览。可选「仅应用 / 含标题 / 含正文」，默认只请求应用 ID，常见应用会显示中文名，侧栏显示电脑本地接收时间。默认遮挡疑似验证码，但不能保证识别所有格式。开启预览后，正文可能进入 Windows 通知历史；清空侧栏不会清除系统记录。
 

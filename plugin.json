@@ -3,12 +3,12 @@
   "kind": "integration",
   "category": "tool",
   "id": "com.studiozhe.nekolink",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "zheznanohana",
   "minNekodrop": "3.5.9",
   "name": {
-    "zh": "NekoLink · iPhone 通知",
-    "en": "NekoLink · iPhone notifications"
+    "zh": "通知互联",
+    "en": "Notification Link"
   },
   "description": {
     "zh": "实验版 · 通过 LightBlue 和蓝牙将 iPhone 通知显示在 Windows。仅本地处理，默认隐藏内容，需配对授权。",
